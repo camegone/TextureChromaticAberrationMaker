@@ -32,6 +32,10 @@ namespace camegone.ChromaticAberrationMaker {
 
     public class ChromaticAberrationWindow : EditorWindow
     {
+        // Initialize variables for storing the aberration amount in the X and Y directions
+        float aberrationAmountX = 1f;
+        float aberrationAmountY = 1f;
+
         /// <summary>
         /// This method is responsible for drawing the GUI elements in the Chromatic Aberration Window.
         /// It includes sliders for adjusting the aberration amount in the X and Y directions,
@@ -41,11 +45,6 @@ namespace camegone.ChromaticAberrationMaker {
         {
             // Display a bold label for the chromatic aberration settings section
             GUILayout.Label("Chromatic Aberration Settings", EditorStyles.boldLabel);
-
-            // Initialize variables for storing the aberration amount in the X and Y directions
-            float aberrationAmountX = 1f;
-            float aberrationAmountY = 1f;
-
             // Draw a slider for adjusting the aberration amount in the X and Y directions
             aberrationAmountX = EditorGUILayout.Slider("Aberration Amount % X", aberrationAmountX, -100f, 100f);
             aberrationAmountY = EditorGUILayout.Slider("Aberration Amount % Y", aberrationAmountY, -100f, 100f);
@@ -74,49 +73,48 @@ namespace camegone.ChromaticAberrationMaker {
                 return;
             }
 
-            Texture2D newTexture = TextureChromaticAberrationMaker.ApplyChromaticAberration(texture, amountX, amountY);
-            if (newTexture != null)
+            Texture2D newTexture = TextureChromaticAberrationMaker.ApplyChromaticAberrationBlit(texture, amountX, amountY);
+            if (newTexture == null)
             {
-                string path = AssetDatabase.GetAssetPath(texture);
-                string extension = Path.GetExtension(path);
-                string newPath = AssetDatabase.GenerateUniqueAssetPath(path.Replace(extension, "_CA" + extension));
+                Debug.LogError("Failed to apply chromatic aberration.");
+                return;
+            }
 
-                byte[] imageData = null;
-                if (extension == ".png")
-                {
-                    imageData = newTexture.EncodeToPNG();
-                }
-                else if (extension == ".jpg" || extension == ".jpeg")
-                {
-                    imageData = newTexture.EncodeToJPG();
-                }
-                else if (extension == ".exr")
-                {
-                    imageData = newTexture.EncodeToEXR();
-                }
-                else
-                {
-                    Debug.LogError("Unsupported texture format: " + extension);
-                    return;
-                }
+            string path = AssetDatabase.GetAssetPath(texture);
+            string extension = Path.GetExtension(path);
+            string newPath = AssetDatabase.GenerateUniqueAssetPath(path.Replace(extension, "_CA" + extension));
 
-                if (imageData != null)
-                {
-                    File.WriteAllBytes(newPath, imageData);
-                    AssetDatabase.ImportAsset(newPath);
-                    AssetDatabase.SaveAssets();
-                    EditorUtility.FocusProjectWindow();
-                    Selection.activeObject = AssetDatabase.LoadAssetAtPath<Texture2D>(newPath);
-                    Debug.Log("Chromatic aberration applied and saved as: " + newPath);
-                }
-                else
-                {
-                    Debug.LogError("Failed to encode texture.");
-                }
+            byte[] imageData = null;
+            if (extension == ".png")
+            {
+                imageData = newTexture.EncodeToPNG();
+            }
+            else if (extension == ".jpg" || extension == ".jpeg")
+            {
+                imageData = newTexture.EncodeToJPG();
+            }
+            else if (extension == ".exr")
+            {
+                imageData = newTexture.EncodeToEXR();
             }
             else
             {
-                Debug.LogError("Failed to apply chromatic aberration.");
+                Debug.LogError("Unsupported texture format: " + extension);
+                return;
+            }
+
+            if (imageData != null)
+            {
+                File.WriteAllBytes(newPath, imageData);
+                AssetDatabase.ImportAsset(newPath);
+                AssetDatabase.SaveAssets();
+                EditorUtility.FocusProjectWindow();
+                Selection.activeObject = AssetDatabase.LoadAssetAtPath<Texture2D>(newPath);
+                Debug.Log("Chromatic aberration applied and saved as: " + newPath);
+            }
+            else
+            {
+                Debug.LogError("Failed to encode texture.");
             }
         }
     }
